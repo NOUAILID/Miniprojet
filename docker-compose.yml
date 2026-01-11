@@ -1,0 +1,53 @@
+version: "3.8"
+
+services:
+  db:
+    # Construction de l’image de la base de données depuis le dossier ../db
+    build:
+      context: db
+      dockerfile: Dockerfile
+
+    # Nom fixe du conteneur de la base
+    container_name: db-container
+
+    # Script SQL injecté au démarrage de la base
+    # Docker l’exécutera automatiquement si l’image est compatible (MySQL, MariaDB, etc.)
+    volumes:
+      - ./db/script.sql:/docker-entrypoint-initdb.d/script.sql:ro
+
+    # Connexion du conteneur au réseau Docker
+    networks:
+      - my_network
+
+  app:
+    # Construction de l’image backend depuis ../backend
+    build:
+      context: backend
+      dockerfile: Dockerfile
+
+    # Nom fixe du conteneur applicatif
+    container_name: app-container
+
+    # Variables d’environnement utilisées par l’application pour se connecter à la base
+    environment:
+      # IMPORTANT : on utilise le nom du service Docker "db", pas le container_name
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: "test123++"
+      DB_NAME: businessdb
+
+    # Démarrage de l’application après le conteneur db
+    depends_on:
+      - db
+
+    # Connexion de l’application au même réseau que la base
+    networks:
+      - my_network
+
+    # Exposition du port 80 du conteneur vers la machine hôte
+    ports:
+      - "80:80"
+
+networks:
+  my_network:
+    driver: bridge
